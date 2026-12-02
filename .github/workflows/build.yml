@@ -1,0 +1,33 @@
+# Windows'ta Theos yok: paketi GitHub'in macOS makinesinde derler.
+# Actions sekmesi -> son calisma -> "EkMediaClick-debs" dosyasini indir.
+name: Derle (.deb)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Theos kurulumu
+        run: |
+          brew install ldid make xz
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+
+      - name: Rootless paket (palera1n varsayilan)
+        run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+
+      - name: Rootful paket (palera1n -f)
+        run: |
+          gmake clean
+          rm -rf .theos
+          gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EkMediaClick-debs
+          path: packages/*.deb

@@ -1,0 +1,9 @@
+Package: com.ekmedia.click
+Name: EkMedia Click
+Version: 3.0.0
+Architecture: iphoneos-arm
+Description: Dokunma, kaydirma ve yazi makrosu: kaydet ve tekrar oynat. EkMedia Click 2.7 (Android) iOS 15 surumu.
+Maintainer: EkMedia
+Author: EkMedia
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000), firmware (>= 15.0)
