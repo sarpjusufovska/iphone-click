@@ -224,28 +224,35 @@ static void EMCInfo(UIViewController *vc, NSString *title, NSString *msg) {
 - (void)editSetting:(EMCSetting)s from:(UIView *)src {
     EMCPrefs *p = EMCPrefs.shared;
     NSString *(^sec)(NSNumber *) = ^NSString *(NSNumber *v) { return [NSString stringWithFormat:@"%@ sn", v]; };
+    // ARC: blok iceren case govdeleri kendi kapsaminda olmali
     switch (s) {
-        case EMCSetSpeed:
+        case EMCSetSpeed: {
             [self chooseFrom:EMCPrefs.speedChoices label:^NSString *(NSNumber *v) { return [EMCPrefs speedLabel:v.floatValue]; }
                        title:@"Oynatma hızı" from:src apply:^(NSNumber *v) { p.speed = v.floatValue; }];
             break;
-        case EMCSetRepeat:
+        }
+        case EMCSetRepeat: {
             [self chooseFrom:@[@1, @2, @3, @5, @10, @20, @50, @99, @0] label:^NSString *(NSNumber *v) { return [EMCPrefs repeatLabel:v.intValue]; }
                        title:@"Kaç kez oynatılsın?" from:src apply:^(NSNumber *v) { p.repeat = v.intValue; }];
             break;
-        case EMCSetGap:
+        }
+        case EMCSetGap: {
             [self chooseFrom:@[@0, @1, @2, @3, @5, @10, @15, @30, @60] label:sec title:@"Turlar arası bekleme" from:src
                        apply:^(NSNumber *v) { p.repeatGapSec = v.intValue; }];
             break;
-        case EMCSetTimeout:
+        }
+        case EMCSetTimeout: {
             [self chooseFrom:@[@3, @5, @10, @15, @20, @30, @60] label:sec title:@"Öğe en fazla ne kadar beklensin?" from:src
                        apply:^(NSNumber *v) { p.waitTimeoutSec = v.intValue; }];
             break;
-        case EMCSetCountdown:
+        }
+        case EMCSetCountdown: {
             [self chooseFrom:@[@0, @1, @2, @3, @5, @10] label:sec title:@"Başlamadan geri sayım" from:src
                        apply:^(NSNumber *v) { p.countdownSec = v.intValue; }];
             break;
-        default: break;
+        }
+        default:
+            break;
     }
 }
 
