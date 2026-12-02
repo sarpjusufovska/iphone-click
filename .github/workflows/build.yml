@@ -19,13 +19,26 @@ jobs:
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
 
       - name: Rootless paket (palera1n varsayilan)
-        run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+        run: |
+          set -o pipefail
+          gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless 2>&1 | tee build.log
 
       - name: Rootful paket (palera1n -f)
         run: |
+          set -o pipefail
           gmake clean
           rm -rf .theos
-          gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=
+          gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME= 2>&1 | tee build.log
+
+      # Derleme hatalarini herkese acik "annotation" olarak yaz (giris yapmadan okunabilsin)
+      - name: Hata ozeti
+        if: failure()
+        run: |
+          [ -f build.log ] || exit 0
+          grep -n -E -B2 -A4 "error:|Error [0-9]|\*\*\*|fatal" build.log | head -120 > errs.txt || true
+          [ -s errs.txt ] || tail -60 build.log > errs.txt
+          msg=$(sed -e 's/%/%25/g' -e 's/\r/%0D/g' errs.txt | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Derleme hatasi::${msg}"
 
       - uses: actions/upload-artifact@v4
         with:
