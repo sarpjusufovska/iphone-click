@@ -31,6 +31,8 @@ jobs:
           test -d "$APP/PlugIns/WebDriverAgentRunner.xctest" || { echo "::error::xctest eklentisi yok"; ls -R "$APP" | head -50; exit 1; }
           mkdir -p ipa/Payload
           cp -a "$APP" ipa/Payload/
+          find ipa/Payload -name '*.dSYM' -prune -exec rm -rf {} +
+          find ipa/Payload -name '*.dSYM' | grep -q . && exit 1 || true
           (cd ipa && zip -qry ../WDA.ipa Payload)
           ls -la WDA.ipa
       - uses: actions/upload-artifact@v4
