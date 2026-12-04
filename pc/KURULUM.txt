@@ -1,0 +1,96 @@
+EkClick - iPhone dokunma kaydı ve oynatma (jailbreak gerekmez)
+================================================================
+
+Bu sistem iki parçadan oluşur:
+  * WDA.ipa      -> iPhone'a kurulur (Apple'ın test altyapısı; başka uygulamalara dokunabilen tek yol)
+  * EkClick.exe  -> Bilgisayarda çalışır. iPhone ekranını gösterir; fareyle yaptığın
+                    dokunuşları telefona gönderir, kaydeder ve aynısını tekrar oynatır.
+Kullanırken iPhone USB kabloyla bilgisayara bağlı olmalıdır.
+
+
+BİR KERELİK KURULUM
+-------------------
+
+1) iTunes'u kur (iPhone sürücüsü için)
+   https://www.apple.com/itunes/download/win64
+   (Microsoft Store sürümü değil, bu linkteki sürüm. Kurduktan sonra bilgisayarı yeniden başlat.)
+
+2) Sideloadly'yi kur
+   https://sideloadly.io  ->  Windows sürümünü indir ve kur.
+
+3) iPhone'u kabloyla bilgisayara bağla
+   Telefonun kilidini aç. "Bu bilgisayara güvenilsin mi?" çıkarsa "Güven" de ve şifreni gir.
+
+4) WDA.ipa'yı telefona yükle
+   - Sideloadly'yi aç. Üstte iPhone'un görünmeli.
+   - WDA.ipa dosyasını Sideloadly penceresine sürükle.
+   - "Apple account" kısmına kendi Apple ID e-postanı yaz, "Start"a bas.
+   - Şifreyi ve gelen doğrulama kodunu Sideloadly'nin kendi penceresine sen gir.
+   - "Done" yazınca yükleme bitti.
+
+5) iPhone'da geliştiriciye güven
+   Ayarlar > Genel > VPN ve Cihaz Yönetimi > (Apple ID e-postan) > "Güven".
+
+6) iPhone'da Geliştirici Modu'nu aç
+   Ayarlar > Gizlilik ve Güvenlik > en altta "Geliştirici Modu" > aç.
+   Telefon yeniden başlar; açılınca çıkan uyarıda "Aç" de ve şifreni gir.
+   (Geliştirici Modu seçeneği ancak 4. adım bittikten sonra görünür.)
+
+7) Otomatik kilidi kapat (kullanırken ekran kilitlenirse dokunma çalışmaz)
+   Ayarlar > Ekran ve Parlaklık > Otomatik Kilit > Hiçbir Zaman
+
+
+HER KULLANIMDA
+--------------
+
+1) iPhone'u kabloyla bağla, kilidini aç.
+2) EkClick klasöründeki EkClick.exe'yi çift tıkla.
+   - "Windows bilgisayarınızı korudu" çıkarsa: "Ek bilgi" > "Yine de çalıştır".
+   - Siyah bir pencere açılır. KAPATMA, program o pencere açıkken çalışır.
+   - Tarayıcıda EkClick sayfası kendiliğinden açılır (açılmazsa: http://127.0.0.1:7777).
+   - İlk açılışta "Geliştirici imajı" internetten indirilir, birkaç dakika sürebilir.
+   - Sağ üstte yeşil nokta ve "Hazır" yazınca solda telefon ekranın görünür.
+
+3) Kayıt
+   - iPhone'da (ya da soldaki ekrandan) Instagram'ı / istediğin uygulamayı aç.
+   - "● Kaydı Başlat"a bas.
+   - Soldaki telefon ekranında fareyle:
+       tıkla            = dokunma
+       basılı tut       = uzun basma
+       tıklayıp sürükle = kaydırma
+     Her hareket anında telefonda da yapılır ve listeye eklenir.
+     Hareketler arasındaki bekleme süresi de kaydedilir (listeden değiştirebilirsin).
+   - "■ Kaydı Durdur"a bas.
+   - Bir ad yazıp "Kaydet"e bas. Kayıtlar EkClick-veri\kayitlar.json dosyasında durur.
+
+4) Oynatma
+   - "Tekrar" = kaç kere oynatılacağı (0 = sen durdurana kadar sonsuz).
+   - "Tur arası" = her tur arasında kaç saniye beklenecek.
+   - "Hız" = 2x yazarsan beklemeler yarıya iner.
+   - "▶ Oynat". Durdurmak için "■ Durdur" ya da klavyede Esc.
+   - Kayıtlı hareketler listesindeki ▶ ile direkt oynatabilirsin.
+
+
+ÖNEMLİ
+------
+* Ücretsiz Apple ID ile yüklenen WDA 7 gün sonra açılmaz hale gelir.
+  O zaman 4. adımı (Sideloadly ile WDA.ipa yükleme) tekrar yap. Kayıtların silinmez.
+* Ekran döndürülmüş (yatay) uygulamalarda dokunma yerleri kayabilir; dikey kullan.
+* Oynatma sırasında telefona elle dokunabilirsin ama bu kaydı bozabilir.
+
+
+SORUN GİDERME
+-------------
+"iPhone bulunamadı"
+   -> iTunes kurulu mu? Kabloyu çıkar-tak, telefonun kilidini aç, "Güven" de.
+"Geliştirici imajı yüklenemedi" / "Geliştirici Modu kapalı"
+   -> Kurulum 6. adım. Telefonun kilidi açık olmalı.
+"WebDriverAgent bulunamadı"
+   -> Kurulum 4. adım (WDA.ipa yüklenmemiş ya da silinmiş).
+"WDA açılamadı"
+   -> Kurulum 5. adım (geliştiriciye güven). 7 gün dolduysa WDA.ipa'yı tekrar yükle.
+Ekran görüntüsü gelmiyor ama "Hazır" yazıyor
+   -> Birkaç saniye bekle; canlı yayın açılmazsa program otomatik olarak
+      ekran görüntüsü moduna geçer (biraz daha yavaş yenilenir).
+Takılırsan siyah penceredeki ya da sayfanın altındaki "Bağlantı günlüğü" yazılarının
+ekran görüntüsünü gönder.

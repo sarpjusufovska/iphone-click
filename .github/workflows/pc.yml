@@ -1,0 +1,101 @@
+# EkClick PC paketi: Windows programi (EkClick.exe) + go-ios (ios.exe) + WebDriverAgent IPA.
+# Sonuc "pc-latest" surum sayfasina (Releases) EkClick-PC.zip olarak konur.
+name: EkClick PC paketi
+
+on:
+  push:
+    paths:
+      - 'pc/**'
+      - '.github/workflows/pc.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GOIOS_VERSION: v1.3.2
+  WDA_VERSION: v16.15.3
+
+jobs:
+  ipa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: WebDriverAgent indir ve IPA yap
+        run: |
+          set -euo pipefail
+          curl -fsSL -o wda.zip "https://github.com/appium/WebDriverAgent/releases/download/${WDA_VERSION}/WebDriverAgentRunner-Runner.zip"
+          mkdir wda && unzip -q wda.zip -d wda
+          APP=$(find wda -maxdepth 3 -type d -name '*.app' | head -1)
+          echo "App: $APP"
+          test -n "$APP"
+          test -d "$APP/PlugIns/WebDriverAgentRunner.xctest" || { echo "::error::xctest eklentisi yok"; ls -R "$APP" | head -50; exit 1; }
+          mkdir -p ipa/Payload
+          cp -a "$APP" ipa/Payload/
+          (cd ipa && zip -qry ../WDA.ipa Payload)
+          ls -la WDA.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wda-ipa
+          path: WDA.ipa
+
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: EkClick.exe derle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet pyinstaller
+          cd pc
+          python -m py_compile ekclick.py
+          pyinstaller --noconfirm --onefile --console --name EkClick --add-data "ui.html;." ekclick.py
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ekclick-exe
+          path: pc/dist/EkClick.exe
+
+  package:
+    needs: [ipa, exe]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: art
+      - name: Paketle
+        run: |
+          set -euo pipefail
+          curl -fsSL -o goios.zip "https://github.com/danielpaulus/go-ios/releases/download/${GOIOS_VERSION}/go-ios-win.zip"
+          mkdir goios && unzip -q goios.zip -d goios
+          IOS=$(find goios -iname 'ios.exe' | head -1)
+          echo "ios.exe: $IOS"
+          test -n "$IOS"
+          mkdir -p out/EkClick
+          cp "$IOS" out/EkClick/ios.exe
+          cp art/ekclick-exe/EkClick.exe out/EkClick/
+          cp art/wda-ipa/WDA.ipa out/EkClick/
+          cp art/wda-ipa/WDA.ipa out/WDA.ipa
+          cp pc/KURULUM.txt out/EkClick/KURULUM.txt
+          (cd out && zip -qr EkClick-PC.zip EkClick)
+          ls -la out out/EkClick
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EkClick-PC
+          path: out/EkClick-PC.zip
+      - name: Surum sayfasina koy
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pc-latest
+          name: EkClick PC - iPhone dokunma kaydi (jailbreaksiz)
+          body: |
+            EkClick-PC.zip dosyasini indir, bir klasore cikar ve icindeki KURULUM.txt'yi oku.
+            Icerik: EkClick.exe (Windows programi), ios.exe (go-ios), WDA.ipa (iPhone'a Sideloadly ile kurulur).
+          files: |
+            out/EkClick-PC.zip
+            out/WDA.ipa
+          make_latest: true

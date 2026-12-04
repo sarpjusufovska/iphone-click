@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>EkClick – iPhone Dokunma Kaydı</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f1115; --panel:#181b22; --line:#2a2f3a; --text:#e8eaf0; --mut:#8b93a5; --acc:#4f8cff; --rec:#ff4d5e; --ok:#2ecc71; --warn:#f5b041; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--text); height:100vh; display:flex; }
+  #left { flex:0 0 auto; display:flex; align-items:center; justify-content:center; padding:16px; position:relative; }
+  #phone { position:relative; border-radius:28px; overflow:hidden; background:#000; border:3px solid #333; box-shadow:0 10px 40px #0008; user-select:none; touch-action:none; }
+  #screen { display:block; height:calc(100vh - 40px); max-height:calc(100vh - 40px); width:auto; aspect-ratio: var(--ar, 0.4615); object-fit:fill; pointer-events:none; -webkit-user-drag:none; }
+  #touch { position:absolute; inset:0; cursor:crosshair; }
+  #fx { position:absolute; inset:0; pointer-events:none; }
+  #overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; background:#000c; color:var(--mut); font-size:15px; }
+  #right { flex:1 1 auto; min-width:340px; border-left:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; overflow:hidden; }
+  header { padding:14px 16px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:18px; }
+  #status { margin-top:6px; color:var(--mut); font-size:13px; }
+  #status b { color:var(--text); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:var(--warn); vertical-align:middle; }
+  .dot.ok { background:var(--ok); } .dot.err { background:var(--rec); }
+  main { flex:1; overflow:auto; padding:12px 16px; }
+  section { margin-bottom:16px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:0 0 8px; }
+  button { font:inherit; background:#262b36; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 12px; cursor:pointer; }
+  button:hover { border-color:#3d4556; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  button.rec { background:var(--rec); border-color:var(--rec); color:#fff; }
+  button.small { padding:3px 8px; font-size:12px; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  input, select { font:inherit; background:#11141a; color:var(--text); border:1px solid var(--line); border-radius:7px; padding:6px 8px; }
+  input[type=number] { width:80px; }
+  #steps { list-style:none; margin:8px 0 0; padding:0; max-height:260px; overflow:auto; border:1px solid var(--line); border-radius:8px; }
+  #steps li { display:flex; align-items:center; gap:8px; padding:6px 8px; border-bottom:1px solid var(--line); }
+  #steps li:last-child { border-bottom:0; }
+  #steps li.cur { background:#22304d; }
+  #steps .n { color:var(--mut); width:22px; text-align:right; }
+  #steps .k { flex:1; }
+  #steps input { width:70px; padding:3px 6px; }
+  .empty { color:var(--mut); padding:10px; text-align:center; }
+  #macros { list-style:none; margin:0; padding:0; }
+  #macros li { display:flex; gap:6px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); }
+  #macros li span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #progress { color:var(--acc); margin-top:8px; min-height:18px; }
+  #log { font:12px/1.35 Consolas, monospace; color:var(--mut); background:#0c0e12; border:1px solid var(--line); border-radius:8px; padding:8px; height:150px; overflow:auto; white-space:pre-wrap; }
+  .hint { color:var(--mut); font-size:12px; margin-top:6px; }
+  #recbadge { display:none; position:absolute; top:12px; left:50%; transform:translateX(-50%); background:var(--rec); color:#fff; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; pointer-events:none; }
+  #recbadge.on { display:block; animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.55; } }
+</style>
+</head>
+<body>
+<div id="left">
+  <div id="phone">
+    <img id="screen" alt="">
+    <canvas id="fx"></canvas>
+    <div id="touch"></div>
+    <div id="recbadge">● KAYIT</div>
+    <div id="overlay">Telefona bağlanılıyor…</div>
+  </div>
+</div>
+<div id="right">
+  <header>
+    <h1>EkClick <small style="color:var(--mut);font-weight:400" id="ver"></small></h1>
+    <div id="status"><span class="dot" id="dot"></span><b id="msg">Başlatılıyor…</b></div>
+  </header>
+  <main>
+    <section>
+      <h2>Kayıt</h2>
+      <div class="row">
+        <button id="btnRec" class="rec">● Kaydı Başlat</button>
+        <button id="btnHome" title="iPhone ana ekranına dön">⌂ Ana Ekran</button>
+        <button id="btnClear">Adımları Temizle</button>
+      </div>
+      <div class="hint">Soldaki telefon ekranına fareyle tıkla = dokunma, basılı tut = uzun basma, sürükle = kaydırma.
+        Kayıt açıkken yaptığın her hareket hem telefonda yapılır hem listeye eklenir.</div>
+      <ul id="steps"></ul>
+    </section>
+
+    <section>
+      <h2>Oynat</h2>
+      <div class="row">
+        <label>Tekrar <input type="number" id="repeat" min="0" value="1"></label>
+        <label>Tur arası (sn) <input type="number" id="gap" min="0" step="0.5" value="1"></label>
+        <label>Hız <select id="speed">
+          <option value="0.5">0.5x</option><option value="1" selected>1x</option>
+          <option value="1.5">1.5x</option><option value="2">2x</option><option value="4">4x</option>
+        </select></label>
+      </div>
+      <div class="hint">Tekrar = 0 yazarsan sen durdurana kadar sonsuz tekrar eder. Durdurmak için Esc tuşu da çalışır.</div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnPlay" class="primary">▶ Oynat</button>
+        <button id="btnStop">■ Durdur</button>
+      </div>
+      <div id="progress"></div>
+    </section>
+
+    <section>
+      <h2>Kayıtlı Hareketler</h2>
+      <div class="row">
+        <input id="name" placeholder="Kayıt adı (örn. insta-begeni)" style="flex:1">
+        <button id="btnSave">Kaydet</button>
+      </div>
+      <ul id="macros" style="margin-top:8px"></ul>
+    </section>
+
+    <section>
+      <h2>Bağlantı günlüğü</h2>
+      <div id="log"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let state = {}, steps = [], recording = false, lastUpAt = 0, playing = false;
+let streamMode = 'mjpeg', mjpegFails = 0, shotTimer = null, busy = false;
+
+async function api(path, body) {
+  const opt = body === undefined ? {} : { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  let j = {};
+  try { j = await r.json(); } catch(e) {}
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+
+// ---------------- ekran ----------------
+const img = $('screen');
+function startMjpeg() {
+  streamMode = 'mjpeg';
+  img.src = 'http://127.0.0.1:' + (state.mjpegPort || 9100) + '/?t=' + Date.now();
+}
+img.addEventListener('load', () => { mjpegFails = 0; });
+img.addEventListener('error', () => {
+  if (streamMode !== 'mjpeg') return;
+  mjpegFails++;
+  if (mjpegFails >= 3) { startShots(); return; }
+  setTimeout(() => { if (state.ready) startMjpeg(); }, 1500);
+});
+function startShots() {
+  streamMode = 'shot';
+  if (shotTimer) return;
+  const tick = async () => {
+    if (state.ready) {
+      try {
+        const r = await fetch('/api/shot?t=' + Date.now());
+        if (r.ok) {
+          const b = await r.blob();
+          const u = URL.createObjectURL(b);
+          const old = img.src; img.src = u;
+          if (old.startsWith('blob:')) URL.revokeObjectURL(old);
+        }
+      } catch(e) {}
+    }
+    shotTimer = setTimeout(tick, 600);
+  };
+  tick();
+}
+
+// ---------------- dokunma ----------------
+const touch = $('touch'), fx = $('fx');
+let cur = null;
+function norm(e) {
+  const r = touch.getBoundingClientRect();
+  return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+          Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))];
+}
+touch.addEventListener('pointerdown', e => {
+  if (!state.ready || playing || e.button !== 0) return;
+  touch.setPointerCapture(e.pointerId);
+  const [x, y] = norm(e);
+  cur = { t0: performance.now(), pts: [[x, y, 0]], cx: e.clientX, cy: e.clientY, maxd: 0 };
+  drawFx();
+});
+touch.addEventListener('pointermove', e => {
+  if (!cur) return;
+  const t = Math.round(performance.now() - cur.t0);
+  const last = cur.pts[cur.pts.length - 1];
+  if (t - last[2] < 16) return;
+  const [x, y] = norm(e);
+  cur.pts.push([x, y, t]);
+  cur.maxd = Math.max(cur.maxd, Math.hypot(e.clientX - cur.cx, e.clientY - cur.cy));
+  drawFx();
+});
+touch.addEventListener('pointerup', e => finish(e));
+touch.addEventListener('pointercancel', () => { cur = null; drawFx(); });
+
+function simplify(pts, max) {
+  if (pts.length <= max) return pts;
+  const out = [];
+  for (let i = 0; i < max; i++) out.push(pts[Math.round(i * (pts.length - 1) / (max - 1))]);
+  return out;
+}
+async function finish(e) {
+  if (!cur) return;
+  const dur = Math.round(performance.now() - cur.t0);
+  const [x, y] = norm(e);
+  cur.pts.push([x, y, dur]);
+  cur.maxd = Math.max(cur.maxd, Math.hypot(e.clientX - cur.cx, e.clientY - cur.cy));
+  let step;
+  if (cur.maxd < 8) step = { kind: dur >= 450 ? 'hold' : 'tap', pts: [cur.pts[0]], dur: dur >= 450 ? dur : 60 };
+  else step = { kind: 'swipe', pts: simplify(cur.pts, 24), dur };
+  const downAt = cur.t0;
+  cur = null; drawFx();
+  if (recording) {
+    step.wait = steps.length === 0 ? 300 : Math.max(0, Math.round(downAt - lastUpAt));
+    steps.push(step); renderSteps();
+  }
+  lastUpAt = performance.now();
+  try { await api('/api/do', { step }); }
+  catch(err) { flash('Gönderilemedi: ' + err.message); }
+  lastUpAt = performance.now();
+}
+
+function drawFx() {
+  const r = touch.getBoundingClientRect();
+  fx.width = r.width; fx.height = r.height;
+  const c = fx.getContext('2d');
+  c.clearRect(0, 0, fx.width, fx.height);
+  if (!cur) return;
+  c.strokeStyle = recording ? '#ff4d5e' : '#4f8cff'; c.fillStyle = c.strokeStyle; c.lineWidth = 4; c.globalAlpha = .8;
+  c.beginPath();
+  cur.pts.forEach((p, i) => { const X = p[0] * r.width, Y = p[1] * r.height; i ? c.lineTo(X, Y) : c.moveTo(X, Y); });
+  c.stroke();
+  const p = cur.pts[cur.pts.length - 1];
+  c.beginPath(); c.arc(p[0] * r.width, p[1] * r.height, 16, 0, 7); c.globalAlpha = .35; c.fill();
+}
+
+// ---------------- adim listesi ----------------
+const kindName = { tap: 'Dokunma', hold: 'Uzun basma', swipe: 'Kaydırma' };
+function renderSteps(active) {
+  const ul = $('steps');
+  if (!steps.length) { ul.innerHTML = '<div class="empty">Henüz adım yok. “Kaydı Başlat”a bas ve telefon ekranına tıkla.</div>'; return; }
+  ul.innerHTML = '';
+  steps.forEach((s, i) => {
+    const li = document.createElement('li');
+    if (i === active) li.className = 'cur';
+    const p = s.pts[0];
+    const extra = s.kind === 'tap' ? '' : ' (' + (s.dur / 1000).toFixed(1) + ' sn)';
+    li.innerHTML = `<span class="n">${i + 1}</span>
+      <span class="k">${kindName[s.kind] || s.kind}${extra} <small style="color:var(--mut)">%${Math.round(p[0]*100)}, %${Math.round(p[1]*100)}</small></span>
+      <label title="Bu adımdan önce bekleme">bekle <input type="number" min="0" step="0.1" value="${(s.wait/1000).toFixed(1)}"> sn</label>
+      <button class="small" title="Sil">✕</button>`;
+    li.querySelector('input').addEventListener('change', ev => { s.wait = Math.max(0, Math.round(parseFloat(ev.target.value || '0') * 1000)); });
+    li.querySelector('button').addEventListener('click', () => { steps.splice(i, 1); renderSteps(); });
+    ul.appendChild(li);
+  });
+  ul.scrollTop = ul.scrollHeight;
+}
+
+// ---------------- butonlar ----------------
+$('btnRec').onclick = () => {
+  recording = !recording;
+  if (recording) { lastUpAt = performance.now(); }
+  $('btnRec').textContent = recording ? '■ Kaydı Durdur' : '● Kaydı Başlat';
+  $('recbadge').classList.toggle('on', recording);
+};
+$('btnHome').onclick = async () => { try { await api('/api/home', {}); } catch(e) { flash(e.message); } };
+$('btnClear').onclick = () => { if (!steps.length || confirm('Tüm adımlar silinsin mi?')) { steps = []; renderSteps(); } };
+$('btnPlay').onclick = async () => {
+  if (recording) $('btnRec').click();
+  if (!steps.length) { flash('Önce kayıt yap ya da kayıtlı bir hareket yükle.'); return; }
+  try {
+    await api('/api/play', { steps, repeat: parseInt($('repeat').value || '0'), gap: Math.round(parseFloat($('gap').value || '0') * 1000), speed: parseFloat($('speed').value) });
+  } catch(e) { flash(e.message); }
+};
+$('btnStop').onclick = () => api('/api/stop', {}).catch(() => {});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') api('/api/stop', {}).catch(() => {}); });
+$('btnSave').onclick = async () => {
+  const name = $('name').value.trim();
+  if (!name) { flash('Kayıt için bir ad yaz.'); $('name').focus(); return; }
+  if (!steps.length) { flash('Kaydedilecek adım yok.'); return; }
+  try { await api('/api/macros', { name, steps }); loadMacros(); flash('Kaydedildi: ' + name); } catch(e) { flash(e.message); }
+};
+
+async function loadMacros() {
+  const list = await api('/api/macros');
+  const ul = $('macros');
+  ul.innerHTML = list.length ? '' : '<div class="empty">Kayıtlı hareket yok.</div>';
+  list.forEach(m => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span title="${m.name}">${m.name} <small style="color:var(--mut)">(${m.steps.length} adım)</small></span>
+      <button class="small">Yükle</button><button class="small primary">▶</button><button class="small">✕</button>`;
+    const [bLoad, bPlay, bDel] = li.querySelectorAll('button');
+    bLoad.onclick = () => { steps = JSON.parse(JSON.stringify(m.steps)); $('name').value = m.name; renderSteps(); };
+    bPlay.onclick = () => { bLoad.onclick(); $('btnPlay').click(); };
+    bDel.onclick = async () => { if (confirm('"' + m.name + '" silinsin mi?')) { await api('/api/macros/delete', { name: m.name }); loadMacros(); } };
+    ul.appendChild(li);
+  });
+}
+
+let flashT = null;
+function flash(t) { $('progress').textContent = t; clearTimeout(flashT); flashT = setTimeout(() => { if (!playing) $('progress').textContent = ''; }, 4000); }
+
+// ---------------- durum ----------------
+let lastLogLen = 0, wasReady = false;
+async function poll() {
+  try {
+    state = await api('/api/state');
+    $('ver').textContent = 'v' + state.version;
+    $('msg').textContent = state.message;
+    $('dot').className = 'dot' + (state.ready ? ' ok' : state.phase === 'hata' ? ' err' : '');
+    $('overlay').style.display = state.ready ? 'none' : 'flex';
+    $('overlay').textContent = state.message;
+    if (state.size && state.size.w) document.documentElement.style.setProperty('--ar', state.size.w / state.size.h);
+    if (state.ready && !wasReady && streamMode === 'mjpeg') startMjpeg();
+    wasReady = state.ready;
+    playing = state.playing;
+    $('btnPlay').disabled = playing || !state.ready;
+    $('btnStop').disabled = !playing;
+    if (playing) {
+      $('progress').textContent = '▶ ' + state.progress + (state.playError ? '  ⚠ ' + state.playError : '');
+      const m = /ad[iı]m (\d+)\//.exec(state.progress || '');
+      document.querySelectorAll('#steps li').forEach((li, i) => li.classList.toggle('cur', !!m && i === parseInt(m[1]) - 1));
+    } else if (state.progress && $('progress').textContent.startsWith('▶')) {
+      $('progress').textContent = state.progress;
+      document.querySelectorAll('#steps li.cur').forEach(li => li.classList.remove('cur'));
+    }
+    const logText = state.logs.join('\n');
+    if (logText.length !== lastLogLen) {
+      const el = $('log'); const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 10;
+      el.textContent = logText; lastLogLen = logText.length;
+      if (atEnd) el.scrollTop = el.scrollHeight;
+    }
+  } catch(e) {
+    $('msg').textContent = 'Program kapalı görünüyor. EkClick.exe çalışıyor mu?';
+    $('dot').className = 'dot err';
+  }
+  setTimeout(poll, 700);
+}
+
+renderSteps(); loadMacros(); poll();
+</script>
+</body>
+</html>
